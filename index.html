@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AAR Report Finder</title>
+<style>
+  :root {
+    --live:       #10b981;
+    --live-bg:    #ecfdf5;
+    --dash:       #3b82f6;
+    --dash-bg:    #eff6ff;
+    --report:     #8b5cf6;
+    --report-bg:  #f5f3ff;
+    --text:       #111827;
+    --muted:      #6b7280;
+    --border:     #e5e7eb;
+    --surface:    #f9fafb;
+    --white:      #ffffff;
+    --accent:     #1d4ed8;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    color: var(--text);
+    background: var(--surface);
+    min-height: 100vh;
+  }
+
+  /* ── Header ── */
+  .header {
+    background: #0f172a;
+    padding: 28px 24px 28px;
+    text-align: center;
+  }
+  .header h1 {
+    color: #fff;
+    font-size: 1.6rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin-bottom: 6px;
+  }
+  .header p {
+    color: #94a3b8;
+    font-size: 0.92rem;
+  }
+
+  /* ── Main layout ── */
+  .main {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 28px 16px 48px;
+  }
+
+  /* ── Section label ── */
+  .section-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.09em;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+
+  /* ── Topic tiles ── */
+  .tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 10px;
+    margin-bottom: 32px;
+  }
+
+  .tile {
+    background: var(--white);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    cursor: pointer;
+    transition: border-color 0.15s, box-shadow 0.15s, transform 0.1s;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    user-select: none;
+  }
+  .tile:hover {
+    border-color: var(--accent);
+    box-shadow: 0 2px 12px rgba(29,78,216,0.10);
+    transform: translateY(-1px);
+  }
+  .tile.active {
+    border-color: var(--accent);
+    background: #eff6ff;
+    box-shadow: 0 2px 14px rgba(29,78,216,0.13);
+  }
+  .tile-icon { font-size: 1.2rem; flex-shrink: 0; margin-top: 1px; }
+  .tile-text  { font-size: 0.87rem; font-weight: 500; line-height: 1.35; color: var(--text); }
+
+  /* ── Results area ── */
+  .results-bar {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 14px;
+    min-height: 22px;
+  }
+  .results-count { font-size: 0.83rem; color: var(--muted); }
+  .reset-link {
+    font-size: 0.82rem;
+    color: var(--accent);
+    cursor: pointer;
+    background: none;
+    border: none;
+    padding: 0;
+    text-decoration: underline;
+    display: none;
+  }
+  .reset-link:hover { opacity: 0.7; }
+
+  /* ── Legend ── */
+  .legend {
+    display: flex;
+    gap: 18px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+  .legend-dot {
+    width: 9px; height: 9px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  /* ── Cards ── */
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(255px, 1fr));
+    gap: 13px;
+  }
+
+  .card {
+    background: var(--white);
+    border: 1.5px solid var(--border);
+    border-radius: 13px;
+    padding: 17px 19px;
+    transition: box-shadow 0.15s, transform 0.12s;
+    animation: fadeIn 0.22s ease;
+  }
+  .card:hover {
+    box-shadow: 0 4px 18px rgba(0,0,0,0.08);
+    transform: translateY(-2px);
+  }
+  .card-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+  .card-name {
+    font-size: 0.95rem;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+  .badge {
+    font-size: 0.66rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 3px 8px;
+    border-radius: 999px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .badge-live   { background: var(--live-bg);   color: var(--live);   }
+  .badge-dash   { background: var(--dash-bg);   color: var(--dash);   }
+  .badge-report { background: var(--report-bg); color: var(--report); }
+
+  .card-desc {
+    font-size: 0.84rem;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  /* ── Empty state ── */
+  .empty {
+    text-align: center;
+    padding: 44px 24px;
+    display: none;
+  }
+  .empty.visible { display: block; }
+  .empty-icon { font-size: 2.2rem; margin-bottom: 10px; }
+  .empty h3 { font-size: 1rem; font-weight: 600; margin-bottom: 5px; }
+  .empty p { font-size: 0.875rem; color: var(--muted); }
+
+  /* ── Hint strip (shown when nothing selected) ── */
+  .hint-strip {
+    background: #fff7ed;
+    border: 1px solid #fed7aa;
+    border-radius: 10px;
+    padding: 12px 16px;
+    font-size: 0.83rem;
+    color: #92400e;
+    margin-bottom: 24px;
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+  }
+  .hint-strip.hidden { display: none; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(5px); }
+    to   { opacity: 1; transform: translateY(0);   }
+  }
+
+  @media (max-width: 520px) {
+    .tiles { grid-template-columns: 1fr 1fr; }
+    .cards { grid-template-columns: 1fr; }
+    .header h1 { font-size: 1.3rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Find the Right Report</h1>
+  <p>Pick the question that matches what you're trying to answer</p>
+</div>
+
+<div class="main">
+
+  <!-- Tip strip -->
+  <div class="hint-strip" id="hintStrip">
+    💡 <span>Select a question below to see which dashboard or report to open. Click it again to clear.</span>
+  </div>
+
+  <!-- Topic tiles -->
+  <div class="section-label">What do you want to know?</div>
+  <div class="tiles" id="tiles"></div>
+
+  <!-- Legend + results bar -->
+  <div class="legend">
+    <span class="legend-item"><span class="legend-dot" style="background:var(--live)"></span>Live view</span>
+    <span class="legend-item"><span class="legend-dot" style="background:var(--dash)"></span>Dashboard</span>
+    <span class="legend-item"><span class="legend-dot" style="background:var(--report)"></span>Report</span>
+  </div>
+
+  <div class="results-bar">
+    <span class="results-count" id="resultsCount"></span>
+    <button class="reset-link" id="resetBtn">Show all views</button>
+  </div>
+
+  <div class="cards" id="cards"></div>
+  <div class="empty" id="empty">
+    <div class="empty-icon">🤔</div>
+    <h3>Nothing matched</h3>
+    <p><a href="#" id="emptyReset" style="color:var(--accent)">Show all views</a> and browse manually.</p>
+  </div>
+
+</div>
+
+<script>
+const VIEWS = [
+  // ── Live views ──
+  { name:"Current Agent Statistics",  type:"live",   badge:"Live View",
+    desc:"Live view of agent state, current work, and task counts.",
+    keys:["live","now","agent","state","current","task","count","real-time","monitor","status","today","who is working","idle","online"] },
+  { name:"Real-time Performance",      type:"live",   badge:"Live View",
+    desc:"Live skill, channel, and team performance.",
+    keys:["live","now","real-time","performance","skill","channel","team","monitor","current","today"] },
+  { name:"Skill Stats",                type:"live",   badge:"Live View",
+    desc:"Live queue and skill performance details.",
+    keys:["live","now","queue","skill","real-time","waiting","monitor","current","backlog"] },
+  { name:"Contact Center Performance", type:"live",   badge:"Live View",
+    desc:"Live rollup of broader contact center activity.",
+    keys:["live","now","contact center","overview","rollup","broad","monitor","current","activity","operations"] },
+
+  // ── Core dashboards ──
+  { name:"Channel and Skill Trends",   type:"dash",   badge:"Dashboard",
+    desc:"Volume trends by date, time of week, or time of day.",
+    keys:["trend","volume","channel","skill","date","time","week","day","busy","peak","pattern","history","over time","when","hour","how busy"] },
+  { name:"Contact Center Overview",    type:"dash",   badge:"Dashboard",
+    desc:"Broad view of queue, handle, transfer, and completion metrics.",
+    keys:["overview","broad","summary","queue","handle","transfer","completion","metrics","general","big picture","contact center","start here"] },
+  { name:"Customer Experience Overview", type:"dash", badge:"Dashboard",
+    desc:"Analyze contact reasons, first contact resolution (FCR), and customer effort.",
+    keys:["customer","experience","cx","contact reason","why","fcr","first contact","resolution","effort","satisfaction","reason","repeat","driving volume"] },
+  { name:"Team/Agent Dashboard",       type:"dash",   badge:"Dashboard",
+    desc:"Compare teams, agents, skills, and performance levels.",
+    keys:["team","agent","compare","performance","coaching","leaderboard","ranking","skill","who","individual","benchmark","top","bottom","compare agents","how busy"] },
+
+  // ── Historical reports ──
+  { name:"Skill Activity",             type:"report", badge:"Report",
+    desc:"Interval-based skill activity, volumes, and SLA-related measures.",
+    keys:["skill","activity","interval","volume","sla","service level","historical","busy","over time","queue","past","drill down","how busy"] },
+  { name:"Agent Activity",             type:"report", badge:"Report",
+    desc:"Interval-based workload and handling activity for agents.",
+    keys:["agent","activity","interval","workload","handling","historical","busy","over time","past","drill down","who handled","individual","how busy"] },
+  { name:"Agent Occupancy Report",     type:"report", badge:"Report",
+    desc:"How much agent time was busy versus idle.",
+    keys:["occupancy","agent","idle","busy","utilization","time","availability","available","staffing","efficiency","not working","capacity","how busy"] },
+  { name:"FollowUp Report",            type:"report", badge:"Report",
+    desc:"Interval-based reporting for FollowUp activity.",
+    keys:["followup","follow up","follow-up","interval","callback","deferred","pending","scheduled","activity"] },
+  { name:"Interaction Detail Report",  type:"report", badge:"Report",
+    desc:"Line-by-line interaction detail across teams, agents, and channels.",
+    keys:["interaction","detail","record","line by line","investigate","specific","call","contact","individual","audit","case","find","who handled","channel","inspect"] },
+
+  // ── Transfer reports ──
+  { name:"Transfer In Report",         type:"report", badge:"Report",
+    desc:"Where transferred work came from.",
+    keys:["transfer","transfer in","incoming","from","source","received","routed","warm transfer"] },
+  { name:"Transfer Out Report",        type:"report", badge:"Report",
+    desc:"Where transferred work went and how long transfers took.",
+    keys:["transfer","transfer out","outgoing","to","destination","sent","routed","duration","how long","escalate"] },
+
+  // ── Contact reason reports ──
+  { name:"Contact Reason Report",      type:"report", badge:"Report",
+    desc:"Analyze why customers contacted the center.",
+    keys:["contact reason","why","reason","customer","called","issue","topic","category","driver","root cause","volume by reason","driving volume"] },
+  { name:"Team/Agent CR Report",       type:"report", badge:"Report",
+    desc:"Compare contact reasons across teams and agents.",
+    keys:["contact reason","team","agent","compare","why","reason","breakdown","who handles","distribution","driving volume"] },
+
+  // ── Template reports ──
+  { name:"Template Searched Report",   type:"report", badge:"Report",
+    desc:"What agents searched for in templates.",
+    keys:["template","search","searched","agent","looking for","query","knowledge","content","keywords","how are templates"] },
+  { name:"Template Usage Interval Report", type:"report", badge:"Report",
+    desc:"When templates were used across time intervals.",
+    keys:["template","usage","when","interval","time","trend","frequency","how often","used","how are templates"] },
+  { name:"Template Usage Report by Skill and Agent", type:"report", badge:"Report",
+    desc:"Template usage broken down by skill and by agent.",
+    keys:["template","usage","skill","agent","by agent","who","breakdown","adoption","which agents","how are templates"] },
+];
+
+const TOPICS = [
+  { icon:"⚡", label:"What's happening right now?",              keys:["live","now","real-time","monitor","current","today","online","idle","status"] },
+  { icon:"📈", label:"How busy were teams or skills over time?", keys:["busy","over time","trend","volume","historical","interval","skill","team","how busy","peak","pattern"] },
+  { icon:"👤", label:"How did individual agents perform?",       keys:["agent","performance","individual","coaching","occupancy","compare","who handled","workload"] },
+  { icon:"💬", label:"Why are customers contacting us?",         keys:["why","reason","contact reason","customer","called","issue","fcr","driving volume","experience"] },
+  { icon:"🔎", label:"I need to look up a specific interaction", keys:["interaction","detail","record","specific","case","investigate","inspect","audit","find"] },
+  { icon:"↔️", label:"Where did transfers come from or go?",    keys:["transfer","transfer in","transfer out","routing","from","destination"] },
+  { icon:"📋", label:"How are templates being used?",           keys:["template","usage","searched","knowledge","how are templates","agents searched"] },
+  { icon:"🗺️", label:"Give me a broad overview",               keys:["overview","broad","summary","big picture","start here","general","contact center"] },
+];
+
+let activeTopic = null;
+
+// Build tiles
+const tilesEl = document.getElementById("tiles");
+TOPICS.forEach((t, i) => {
+  const div = document.createElement("div");
+  div.className = "tile";
+  div.innerHTML = `<span class="tile-icon">${t.icon}</span><span class="tile-text">${t.label}</span>`;
+  div.addEventListener("click", () => {
+    activeTopic = (activeTopic === i) ? null : i;
+    syncTiles();
+    render();
+  });
+  tilesEl.appendChild(div);
+});
+
+function syncTiles() {
+  document.querySelectorAll(".tile").forEach((el, i) =>
+    el.classList.toggle("active", i === activeTopic));
+  document.getElementById("hintStrip").classList.toggle("hidden", activeTopic !== null);
+}
+
+function matchesTopic(view) {
+  if (activeTopic === null) return true;
+  const keys = TOPICS[activeTopic].keys;
+  const hay = (view.name + " " + view.desc + " " + view.keys.join(" ")).toLowerCase();
+  return keys.some(k => hay.includes(k));
+}
+
+function render() {
+  const cardsEl  = document.getElementById("cards");
+  const emptyEl  = document.getElementById("empty");
+  const countEl  = document.getElementById("resultsCount");
+  const resetBtn = document.getElementById("resetBtn");
+
+  const filtered = VIEWS.filter(matchesTopic);
+  resetBtn.style.display = activeTopic !== null ? "inline" : "none";
+
+  cardsEl.innerHTML = "";
+  if (filtered.length === 0) {
+    emptyEl.classList.add("visible");
+    countEl.textContent = "";
+  } else {
+    emptyEl.classList.remove("visible");
+    countEl.textContent = activeTopic !== null
+      ? `${filtered.length} match${filtered.length === 1 ? "" : "es"} for "${TOPICS[activeTopic].label}"`
+      : `${filtered.length} views & reports`;
+
+    filtered.forEach(v => {
+      const card = document.createElement("div");
+      card.className = "card";
+      card.innerHTML = `
+        <div class="card-top">
+          <div class="card-name">${v.name}</div>
+          <span class="badge badge-${v.type}">${v.badge}</span>
+        </div>
+        <div class="card-desc">${v.desc}</div>`;
+      cardsEl.appendChild(card);
+    });
+  }
+}
+
+function reset() {
+  activeTopic = null;
+  syncTiles();
+  render();
+}
+
+document.getElementById("resetBtn").addEventListener("click", reset);
+document.getElementById("emptyReset").addEventListener("click", e => { e.preventDefault(); reset(); });
+
+render();
+</script>
+</body>
+</html>
